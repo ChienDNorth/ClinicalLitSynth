@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClinicalLitSynth — AI Systematic Review Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --surface: #131820;
+      --surface2: #1a2130;
+      --border: #1f2d3d;
+      --accent: #00c8a0;
+      --accent2: #3b82f6;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --mono: 'IBM Plex Mono', monospace;
+      --serif: 'DM Serif Display', serif;
+      --sans: 'DM Sans', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      font-size: 15px;
+    }
+
+    /* ── Header ── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 1.5rem 2.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo-mark {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .logo-text h1 {
+      font-family: var(--serif);
+      font-size: 1.4rem;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .logo-text span {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .header-badges {
+      margin-left: auto;
+      display: flex; gap: 0.6rem;
+    }
+
+    .badge {
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-family: var(--mono);
+      border: 1px solid;
+    }
+
+    .badge-kosmos { color: var(--accent); border-color: var(--accent); background: rgba(0,200,160,0.08); }
+    .badge-prisma { color: var(--accent2); border-color: var(--accent2); background: rgba(59,130,246,0.08); }
+
+    /* ── Layout ── */
+    .app {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2rem 2.5rem;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 2rem;
+      min-height: calc(100vh - 73px);
+    }
+
+    /* ── Sidebar / Query Panel ── */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+    }
+
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .panel-title::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      padding: 1rem;
+      resize: vertical;
+      min-height: 130px;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+
+    textarea:focus { border-color: var(--accent); }
+    textarea::placeholder { color: var(--muted); }
+
+    .examples {
+      margin-top: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .example-chip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.8rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+      line-height: 1.4;
+    }
+
+    .example-chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: rgba(0,200,160,0.05);
+    }
+
+    .run-btn {
+      width: 100%;
+      padding: 0.9rem;
+      background: linear-gradient(135deg, var(--accent), #00a882);
+      border: none;
+      border-radius: 10px;
+      color: #0b0f14;
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .run-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(0,200,160,0.3);
+    }
+
+    .run-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Agent pipeline viz */
+    .agent-pipeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .agent-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.8rem;
+      padding: 0.7rem 0;
+      position: relative;
+    }
+
+    .agent-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 14px;
+      top: 38px;
+      width: 1px;
+      height: calc(100% - 10px);
+      background: var(--border);
+    }
+
+    .agent-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: var(--surface2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+      transition: all 0.3s;
+      position: relative;
+      z-index: 1;
+    }
+
+    .agent-dot.active { border-color: var(--accent); background: rgba(0,200,160,0.15); }
+    .agent-dot.done { border-color: var(--accent); background: var(--accent); color: #0b0f14; }
+    .agent-dot.error { border-color: var(--danger); background: rgba(239,68,68,0.15); }
+
+    .agent-info { flex: 1; }
+    .agent-name { font-size: 0.82rem; font-weight: 500; }
+    .agent-desc { font-size: 0.72rem; color: var(--muted); margin-top: 0.1rem; }
+    .agent-status { font-size: 0.7rem; color: var(--accent); font-family: var(--mono); }
+
+    /* ── Main Content ── */
+    .main { display: flex; flex-direction: column; gap: 1.5rem; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 0.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.35rem;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 0.6rem 1rem;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-family: var(--mono);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      border: none;
+      background: none;
+      letter-spacing: 0.03em;
+    }
+
+    .tab:hover { color: var(--text); }
+
+    .tab.active {
+      background: var(--surface2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    /* Tab content */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Console */
+    .console-box {
+      background: #080c10;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem 1.5rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      line-height: 1.7;
+      height: 460px;
+      overflow-y: auto;
+      color: #94a3b8;
+    }
+
+    .console-box .log-line { animation: fadeIn 0.2s ease; }
+    .console-box .log-line.highlight { color: var(--accent); }
+    .console-box .log-line.warn { color: var(--warn); }
+    .console-box .log-line.error { color: var(--danger); }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    /* Evidence Table */
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    thead th {
+      background: var(--surface2);
+      padding: 0.8rem 1rem;
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover { background: var(--surface2); }
+    tbody tr:last-child { border-bottom: none; }
+
+    tbody td {
+      padding: 0.9rem 1rem;
+      color: var(--text);
+      line-height: 1.5;
+      vertical-align: top;
+    }
+
+    .grade-pill {
+      display: inline-block;
+      padding: 0.15rem 0.55rem;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .grade-A { background: rgba(0,200,160,0.15); color: var(--accent); }
+    .grade-B { background: rgba(59,130,246,0.15); color: var(--accent2); }
+    .grade-C { background: rgba(245,158,11,0.15); color: var(--warn); }
+    .grade-D { background: rgba(239,68,68,0.15); color: var(--danger); }
+
+    /* Clinical Memo */
+    .memo-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.8rem;
+      line-height: 1.8;
+      color: #cbd5e1;
+    }
+
+    .memo-box h3 {
+      font-family: var(--serif);
+      font-size: 1.3rem;
+      margin-bottom: 1.2rem;
+      color: var(--text);
+    }
+
+    .memo-box p { margin-bottom: 1rem; }
+
+    .unresolved-list {
+      margin-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      padding-top: 1.2rem;
+    }
+
+    .unresolved-list h4 {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--warn);
+      margin-bottom: 0.8rem;
+    }
+
+    .unresolved-item {
+      display: flex;
+      gap: 0.6rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .unresolved-item::before { content: '⚠'; color: var(--warn); flex-shrink: 0; }
+
+    /* PRISMA flow */
+    .prisma-flow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+
+    .prisma-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem;
+      text-align: center;
+      position: relative;
+    }
+
+    .prisma-box::after {
+      content: '→';
+      position: absolute;
+      right: -14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 1.2rem;
+    }
+
+    .prisma-box:last-child::after { display: none; }
+
+    .prisma-num {
+      font-family: var(--serif);
+      font-size: 2.2rem;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .prisma-label {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-top: 0.4rem;
+    }
+
+    /* Recommendation grade */
+    .rec-grade-display {
+      background: var(--surface2);
+      border: 2px solid var(--accent);
+      border-radius: 16px;
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .rec-grade-letter {
+      font-family: var(--serif);
+      font-size: 4rem;
+      color: var(--accent);
+      line-height: 1;
+      width: 80px;
+      text-align: center;
+    }
+
+    .rec-grade-info h3 { font-size: 1rem; font-weight: 600; }
+    .rec-grade-info p { font-size: 0.82rem; color: var(--muted); margin-top: 0.3rem; }
+
+    /* Empty state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4rem 2rem;
+      text-align: center;
+      gap: 1rem;
+    }
+
+    .empty-state .icon { font-size: 3rem; opacity: 0.3; }
+    .empty-state p { color: var(--muted); font-size: 0.9rem; max-width: 320px; line-height: 1.6; }
+
+    /* Spinner */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(0,200,160,0.3);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Source tag */
+    .source-tag {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      border-radius: 5px;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">🧬</div>
+  <div class="logo-text">
+    <h1>ClinicalLitSynth</h1>
+    <span>AI Systematic Review Agent · Kosmos + ToolUniverse</span>
+  </div>
+  <div class="header-badges">
+    <span class="badge badge-kosmos">Kosmos</span>
+    <span class="badge badge-prisma">PRISMA 2020</span>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+
+    <div class="panel">
+      <div class="panel-title">PICO Research Question</div>
+      <textarea id="picoInput" placeholder="e.g. In adults with Type 2 diabetes mellitus, does treatment with SGLT2 inhibitors reduce cardiovascular mortality compared to placebo or standard care?"></textarea>
+
+      <div class="examples">
+        <div class="panel-title" style="margin-bottom:0.4rem">Quick Examples</div>
+        <button class="example-chip" onclick="setExample(0)">
+          🫀 SGLT2 inhibitors & CV mortality in T2DM
+        </button>
+        <button class="example-chip" onclick="setExample(1)">
+          🧠 SSRIs vs. CBT for major depressive disorder
+        </button>
+        <button class="example-chip" onclick="setExample(2)">
+          🦠 Remdesivir efficacy in hospitalized COVID-19
+        </button>
+      </div>
+
+      <button class="run-btn" id="runBtn" onclick="startReview()">
+        <span id="runIcon">▶</span>
+        <span id="runText">Run Systematic Review</span>
+      </button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Agent Pipeline</div>
+      <div class="agent-pipeline">
+        <div class="agent-step">
+          <div class="agent-dot" id="dot1">1</div>
+          <div class="agent-info">
+            <div class="agent-name">Retriever</div>
+            <div class="agent-desc">PubMed · Semantic Scholar · ArXiv</div>
+            <div class="agent-status" id="status1"></div>
+          </div>
+        </div>
+        <div class="agent-step">
+          <div class="agent-dot" id="dot2">2</div>
+          <div class="agent-info">
+            <div class="agent-name">PICO Extractor</div>
+            <div class="agent-desc">Population · Intervention · Comparison · Outcome</div>
+            <div class="agent-status" id="status2"></div>
+          </div>
+        </div>
+        <div class="agent-step">
+          <div class="agent-dot" id="dot3">3</div>
+          <div class="agent-info">
+            <div class="agent-name">Quality Scorer</div>
+            <div class="agent-desc">Cochrane RoB 2.0 · GRADE A–D</div>
+            <div class="agent-status" id="status3"></div>
+          </div>
+        </div>
+        <div class="agent-step">
+          <div class="agent-dot" id="dot4">4</div>
+          <div class="agent-info">
+            <div class="agent-name">Synthesizer</div>
+            <div class="agent-desc">PRISMA table · Clinical memo</div>
+            <div class="agent-status" id="status4"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main">
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('console')">⚙ Console</button>
+      <button class="tab" onclick="switchTab('table')">📋 Evidence Table</button>
+      <button class="tab" onclick="switchTab('memo')">📝 Clinical Memo</button>
+      <button class="tab" onclick="switchTab('prisma')">📊 PRISMA</button>
+    </div>
+
+    <!-- Console -->
+    <div class="tab-panel active" id="tab-console">
+      <div class="console-box" id="consoleBox">
+        <div class="log-line" style="color:var(--muted)">// ClinicalLitSynth ready. Enter a PICO question and click Run.</div>
+        <div class="log-line" style="color:var(--muted)">// Agents: Retriever → PICO Extractor → Quality Scorer → Synthesizer</div>
+        <div class="log-line" style="color:var(--muted)">// Powered by Kosmos + ToolUniverse</div>
+      </div>
+    </div>
+
+    <!-- Evidence Table -->
+    <div class="tab-panel" id="tab-table">
+      <div id="tableContent">
+        <div class="empty-state">
+          <div class="icon">📋</div>
+          <p>Your PRISMA-compliant evidence table will appear here after running a review.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clinical Memo -->
+    <div class="tab-panel" id="tab-memo">
+      <div id="memoContent">
+        <div class="empty-state">
+          <div class="icon">📝</div>
+          <p>The clinical synthesis memo will appear here after the review completes.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRISMA -->
+    <div class="tab-panel" id="tab-prisma">
+      <div id="prismaContent">
+        <div class="empty-state">
+          <div class="icon">📊</div>
+          <p>PRISMA flow diagram and study counts will appear here.</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+const EXAMPLES = [
+  "In adults with Type 2 diabetes mellitus, does treatment with SGLT2 inhibitors reduce cardiovascular mortality compared to placebo or standard care?",
+  "In adult patients with major depressive disorder, is selective serotonin reuptake inhibitor (SSRI) therapy more effective than cognitive behavioral therapy (CBT) in reducing depressive symptoms at 12 weeks?",
+  "In hospitalized adult patients with COVID-19, does treatment with remdesivir reduce mortality compared to standard supportive care?"
+];
+
+function setExample(i) {
+  document.getElementById('picoInput').value = EXAMPLES[i];
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const names = ['console', 'table', 'memo', 'prisma'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+}
+
+function logLine(msg, type = '') {
+  const box = document.getElementById('consoleBox');
+  const div = document.createElement('div');
+  div.className = `log-line${type ? ' ' + type : ''}`;
+  div.textContent = msg;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function setAgentState(n, state) {
+  const dot = document.getElementById(`dot${n}`);
+  const status = document.getElementById(`status${n}`);
+  dot.className = `agent-dot ${state}`;
+  if (state === 'active') { dot.textContent = '◌'; status.textContent = 'running...'; }
+  else if (state === 'done') { dot.textContent = '✓'; status.textContent = 'done'; }
+  else { dot.textContent = n; status.textContent = ''; }
+}
+
+function detectAgentFromLog(msg) {
+  if (msg.includes('[STEP 1') || msg.includes('Agent 1') || msg.includes('PubMed') || msg.includes('Semantic Scholar') || msg.includes('ArXiv')) {
+    setAgentState(1, 'active');
+    if (msg.includes('Retrieved')) setAgentState(1, 'done');
+  }
+  if (msg.includes('[STEP 2') || msg.includes('Agent 2') || msg.includes('PICO')) {
+    setAgentState(2, 'active');
+    if (msg.includes('extracted from')) setAgentState(2, 'done');
+  }
+  if (msg.includes('[STEP 3') || msg.includes('Agent 3') || msg.includes('Quality scoring') || msg.includes('Grade distribution')) {
+    setAgentState(3, 'active');
+    if (msg.includes('scored,')) setAgentState(3, 'done');
+  }
+  if (msg.includes('[STEP 4') || msg.includes('Agent 4') || msg.includes('Synthes')) {
+    setAgentState(4, 'active');
+    if (msg.includes('Synthesis complete')) setAgentState(4, 'done');
+  }
+}
+
+function getLogClass(msg) {
+  if (msg.includes('✅') || msg.includes('done') || msg.includes('complete')) return 'highlight';
+  if (msg.includes('⚠') || msg.includes('flagged') || msg.includes('warn')) return 'warn';
+  if (msg.includes('⛔') || msg.includes('error') || msg.includes('Error')) return 'error';
+  return '';
+}
+
+function renderTable(rows) {
+  if (!rows || !rows.length) {
+    document.getElementById('tableContent').innerHTML = `<div class="empty-state"><div class="icon">🔍</div><p>No papers met the inclusion criteria.</p></div>`;
+    return;
+  }
+  let html = `<div class="table-wrap"><table>
+    <thead><tr>
+      <th>Author / Year</th><th>Population</th><th>Intervention</th>
+      <th>Comparison</th><th>Key Outcome</th><th>Effect Size</th>
+      <th>Grade</th><th>Source</th>
+    </tr></thead><tbody>`;
+  for (const row of rows) {
+    html += `<tr>
+      <td><strong>${esc(row.author_year || 'N/A')}</strong></td>
+      <td>${esc(row.population || '—')}</td>
+      <td>${esc(row.intervention || '—')}</td>
+      <td>${esc(row.comparison || '—')}</td>
+      <td>${esc(row.key_outcome || '—')}</td>
+      <td style="font-family:var(--mono);font-size:0.78rem">${esc(row.effect_size || 'NR')}</td>
+      <td><span class="grade-pill grade-${row.quality_grade || 'D'}">${row.quality_grade || 'D'}</span></td>
+      <td><span class="source-tag">${esc(row.source || '')}</span></td>
+    </tr>`;
+  }
+  html += `</tbody></table></div>`;
+  document.getElementById('tableContent').innerHTML = html;
+}
+
+function renderMemo(result) {
+  const grade = result.recommendation_grade || 'I';
+  const gradeLabels = { A: 'Strong recommendation — consistent high-quality evidence', B: 'Moderate recommendation — evidence with limitations', C: 'Weak recommendation — limited or inconsistent evidence', I: 'Insufficient evidence to make a recommendation' };
+  const memo = result.clinical_memo || '';
+  const paragraphs = memo.split('\n').filter(p => p.trim()).map(p => `<p>${esc(p)}</p>`).join('');
+  const unresolvedHTML = (result.unresolved_zones || []).map(z => `<div class="unresolved-item">${esc(z)}</div>`).join('');
+
+  document.getElementById('memoContent').innerHTML = `
+    <div class="rec-grade-display">
+      <div class="rec-grade-letter">${grade}</div>
+      <div class="rec-grade-info">
+        <h3>Recommendation Grade ${grade}</h3>
+        <p>${gradeLabels[grade] || ''}</p>
+      </div>
+    </div>
+    <div class="memo-box">
+      <h3>Clinical Evidence Synthesis</h3>
+      ${paragraphs}
+      ${unresolvedHTML ? `<div class="unresolved-list"><h4>⚠ Unresolved / Unverifiable Zones</h4>${unresolvedHTML}</div>` : ''}
+    </div>`;
+}
+
+function renderPrisma(result) {
+  const counts = result.prisma_counts || {};
+  const dist = result.metadata?.grade_distribution || {};
+  document.getElementById('prismaContent').innerHTML = `
+    <div class="prisma-flow">
+      <div class="prisma-box">
+        <div class="prisma-num">${counts.identified || 0}</div>
+        <div class="prisma-label">Identified</div>
+      </div>
+      <div class="prisma-box">
+        <div class="prisma-num">${counts.screened || 0}</div>
+        <div class="prisma-label">Screened</div>
+      </div>
+      <div class="prisma-box">
+        <div class="prisma-num" style="color:var(--danger)">${counts.excluded || 0}</div>
+        <div class="prisma-label">Excluded</div>
+      </div>
+      <div class="prisma-box">
+        <div class="prisma-num">${counts.included || 0}</div>
+        <div class="prisma-label">Included</div>
+      </div>
+    </div>
+    <div style="margin-top:1.5rem;padding:1.2rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;">
+      <div class="panel-title">Evidence Grade Distribution</div>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:0.5rem;">
+        ${['A','B','C','D'].map(g => `
+          <div style="text-align:center;padding:0.8rem 1.5rem;background:var(--surface2);border:1px solid var(--border);border-radius:10px;">
+            <div class="prisma-num" style="font-size:1.8rem">${dist[g] || 0}</div>
+            <span class="grade-pill grade-${g}" style="margin-top:0.4rem;display:inline-block">Grade ${g}</span>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function esc(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function setRunning(isRunning) {
+  const btn = document.getElementById('runBtn');
+  btn.disabled = isRunning;
+  document.getElementById('runIcon').innerHTML = isRunning ? '<div class="spinner"></div>' : '▶';
+  document.getElementById('runText').textContent = isRunning ? 'Running Review…' : 'Run Systematic Review';
+}
+
+async function startReview() {
+  const q = document.getElementById('picoInput').value.trim();
+  if (!q || q.length < 20) { alert('Please enter a complete PICO research question.'); return; }
+
+  // Reset UI
+  setRunning(true);
+  document.getElementById('consoleBox').innerHTML = '';
+  [1,2,3,4].forEach(n => setAgentState(n, ''));
+  logLine(`▶ Starting review: "${q.substring(0,80)}${q.length > 80 ? '…' : ''}"`, 'highlight');
+  switchTab('console');
+
+  try {
+    // Start the job
+    const resp = await fetch('/api/review', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pico_question: q }),
+    });
+    const { job_id, error } = await resp.json();
+    if (error) { logLine(`Error: ${error}`, 'error'); setRunning(false); return; }
+
+    // Stream progress
+    const es = new EventSource(`/api/stream/${job_id}`);
+    es.onmessage = (e) => {
+      const data = JSON.parse(e.data);
+      if (data.type === 'log') {
+        const cls = getLogClass(data.message);
+        logLine(data.message, cls);
+        detectAgentFromLog(data.message);
+      } else if (data.type === 'done') {
+        es.close();
+        const result = data.result;
+        renderTable(result.evidence_table);
+        renderMemo(result);
+        renderPrisma(result);
+        logLine('', '');
+        logLine('════════════════════════════════════════', 'highlight');
+        logLine(`✅ Review complete! Grade: ${result.recommendation_grade}  |  ${(result.evidence_table||[]).length} studies in table`, 'highlight');
+        logLine('→ Click Evidence Table, Clinical Memo, or PRISMA tabs to explore results.', '');
+        setRunning(false);
+      } else if (data.type === 'error') {
+        logLine(`❌ Error: ${data.message}`, 'error');
+        es.close();
+        setRunning(false);
+      }
+    };
+    es.onerror = () => { logLine('Connection lost. Check server.', 'error'); es.close(); setRunning(false); };
+
+  } catch (err) {
+    logLine(`Network error: ${err.message}`, 'error');
+    setRunning(false);
+  }
+}
+</script>
+</body>
+</html>
