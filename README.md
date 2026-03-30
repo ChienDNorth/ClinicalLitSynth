@@ -14,25 +14,7 @@ Built with **Kosmos** (multi-modal reasoning) + **ToolUniverse** (900+ scientifi
 
 Given a clinical PICO question, ClinicalLitSynth deploys a 4-agent pipeline:
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                     ClinicalLitSynth                        │
-│                                                             │
-│  [User PICO Query]                                          │
-│       │                                                     │
-│       ▼                                                     │
-│  ┌──────────┐    ┌──────────┐    ┌──────────┐  ┌────────┐  │
-│  │ Agent 1  │───▶│ Agent 2  │───▶│ Agent 3  │─▶│Agent 4 │  │
-│  │ Retrieval│    │   PICO   │    │  Quality │  │Synth   │  │
-│  │(PubMed + │    │Extraction│    │  Scoring │  │& Table │  │
-│  │ ArXiv +  │    │          │    │(RCT/bias)│  │        │  │
-│  │ SemSch.) │    │          │    │          │  │        │  │
-│  └──────────┘    └──────────┘    └──────────┘  └────────┘  │
-│                                                     │        │
-│                                               PRISMA Table  │
-│                                               + Memo        │
-└─────────────────────────────────────────────────────────────┘
-```
+![1](architecture.svg)
 
 ### Agent Roles
 
